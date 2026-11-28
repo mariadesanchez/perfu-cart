@@ -3,7 +3,6 @@
 // Solo lectura: busca y compara precios en las tiendas de Belleza & Perfu. No compra ni toca listas de usuarios.
 // La compra la hace la persona en la tienda, con el link que devuelve cada producto.
 
-const vtex = require('./vtex.js');
 const WIDGET = require('../lib/mcp-widget.js');
 const UI_URI = 'ui://belleza-perfu/resultados.html';
 const UI_MIME = 'text/html;profile=mcp-app';
@@ -97,13 +96,14 @@ const HERRAMIENTAS = [
 ];
 
 // ---------- consulta a las tiendas (usa el mismo buscador que la app, sin pasar por la red) ----------
-function consultar(tienda, { ean, q, limite }) {
-  return new Promise(resolve => {
-    const req = { method: 'GET', query: { tienda, ean: ean || '', q: q || '', limite: String(limite || 10) } };
-    const res = { statusCode: 200, setHeader() {}, end(body) { try { resolve(JSON.parse(body)); } catch (e) { resolve({ ok: false }); } } };
-    const t = setTimeout(() => resolve({ ok: false, error: 'tardó demasiado' }), 15000);
-    Promise.resolve(vtex(req, res)).catch(() => resolve({ ok: false })).finally(() => clearTimeout(t));
-  });
+// Pasa por /api/vtex de la propia app, así usa la caché de Vercel: muchos agentes pidiendo lo mismo = una sola consulta a la tienda.
+const BASE = 'https://perfu-cart.vercel.app';
+async function consultar(tienda, { ean, q, limite }) {
+  const qs = new URLSearchParams({ tienda }); if (ean) qs.set('ean', ean); if (q) qs.set('q', q); qs.set('limite', String(limite || 10));
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 15000);
+  try { const r = await fetch(BASE + '/api/vtex?' + qs, { signal: ctrl.signal }); return r.ok ? await r.json() : { ok: false }; }
+  catch (e) { return { ok: false, error: 'tardó demasiado' }; }
+  finally { clearTimeout(t); }
 }
 
 const soloDigitos = s => String(s || '').replace(/\D/g, '');
