@@ -581,6 +581,7 @@
   .opt .grp .ln.tachado .lnn,.opt .grp .ln.tachado .lnp{text-decoration:line-through;text-decoration-color:var(--danger);text-decoration-thickness:2px;color:var(--muted)}
   .ln-sec.tach{color:var(--danger);background:color-mix(in srgb, var(--danger) 10%, var(--card));border:1.5px solid color-mix(in srgb, var(--danger) 35%, transparent);border-radius:10px;padding:6px 10px;margin-top:12px;display:inline-block}
   .opt .ln .lnq{grid-area:s;font-size:13px;color:var(--muted);font-weight:600}
+  .lnn .lnm{display:block;font-size:12px;font-weight:600;color:var(--muted,#6B6478);margin-top:1px}
   .ln-cmp{grid-area:c;font-size:12px;color:var(--muted);line-height:1.35;margin-top:1px}
   .ln-cmp span,.ln-cmp a{white-space:nowrap}
   .ln-cmp span.caro,.ln-cmp a.caro{font-weight:700;color:var(--ink)}
@@ -1843,7 +1844,7 @@
     if (p.imagen) img.src = p.imagen; else img.style.visibility = 'hidden';
     img.onerror = () => { img.style.visibility = 'hidden'; };
     el.querySelector('.pn').textContent = p.nombre;
-    const meta = [p.marca, p.precio_por_medida && p.medida ? `${fmt(p.precio_por_medida)} el ${p.medida.toLowerCase()}` : '', p.por_peso ? 'precio por kg' : ''].filter(Boolean);
+    const meta = [p.marca, precioPorMedida(p), p.por_peso ? 'precio por kg' : ''].filter(Boolean);
     el.querySelector('.pb').textContent = meta.join(', ');
     if (hasOffer && p.promo_condicion) el.querySelector('.cond').textContent = p.promo_condicion;
     if (p.nota) el.querySelector('.nota').textContent = p.nota;
@@ -2562,7 +2563,27 @@
     } catch(_) { return null; }
   }
   const unitFor = (p, qty) => (p.precio_promo && qty >= lleva(p)) ? p.precio_promo : p.precio;
-
+  // Precio por kilo o litro: el que publica el súper o, si no, calculado con el tamaño del nombre ("500 ml", "6 x 1,5 L").
+  // Con oferta, se ajusta al precio que pagás (u). Para comparar presentaciones de distinto tamaño.
+  function medidaDeNombre(n){
+    const t = String(n || '').toLowerCase().replace(/,/g, '.');
+    const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kgs?|kilos?|grs?|gramos|g|lts?|litros?|l|ml|cc|cm3)\b/);
+    if (!m) return null;
+    const n0 = (+m[1] || 1) * parseFloat(m[2]), u = m[3];
+    if (!(n0 > 0)) return null;
+    if (/^(kg|kgs|kilo|kilos)$/.test(u)) return { cant: n0, m: 'kilo' };
+    if (/^(g|gr|grs|gramos)$/.test(u)) return { cant: n0 / 1000, m: 'kilo' };
+    if (/^(ml|cc|cm3)$/.test(u)) return { cant: n0 / 1000, m: 'litro' };
+    return { cant: n0, m: 'litro' };
+  }
+  function precioPorMedida(p, u){
+    if (!p || p.por_peso) return '';
+    let v = p.precio_por_medida, m = String(p.medida || '').toLowerCase();
+    m = /kil|kg/.test(m) ? 'kilo' : /lit|lt/.test(m) ? 'litro' : '';
+    if (!(v > 0) || !m) { const z = medidaDeNombre(p.nombre); if (!z || !(p.precio > 0)) return ''; v = p.precio / z.cant; m = z.m; }
+    if (u > 0 && p.precio > 0 && u < p.precio - 0.5) v = v * u / p.precio;
+    return v >= 1 ? fmt(Math.round(v)) + ' el ' + m : '';
+  }
   async function runList(l, box){
     box._cmpAviso = null;   // comparación nueva: sin el aviso de "comparación de hace…"
     let fotosNuevas = false;
@@ -3023,6 +3044,7 @@
           ln.querySelector('.lnn').textContent = (!(k in SUPERS) && x.it.name) || x.p.nombre;
           if (x.p.link) { const lnn = ln.querySelector('.lnn'), a = document.createElement('a'); a.className = 'it-link'; a.href = x.p.link; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Ver en ' + nomT(k); a.textContent = lnn.textContent; lnn.textContent = ''; lnn.appendChild(a); }
           ln.querySelector('.lnp').textContent = fmt(x.u * x.it.qty);
+          { const pm = precioPorMedida(x.p, x.u) || precioPorMedida(Object.assign({}, x.p, { nombre: x.it.name, precio_por_medida: null }), x.u); if (pm) { const sm = document.createElement('small'); sm.className = 'lnm'; sm.textContent = pm; ln.querySelector('.lnn').appendChild(sm); } }
           ln.querySelectorAll('.mini-step button').forEach(bt => bt.addEventListener('click', () => {
             const nq = Math.max(1, Math.round((x.it.qty + Number(bt.dataset.d)) * 1000) / 1000);
             if (nq === x.it.qty) return;
