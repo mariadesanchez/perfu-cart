@@ -2582,7 +2582,8 @@
     m = /kil|kg/.test(m) ? 'kilo' : /lit|lt/.test(m) ? 'litro' : '';
     if (!(v > 0) || !m) { const z = medidaDeNombre(p.nombre); if (!z || !(p.precio > 0)) return ''; v = p.precio / z.cant; m = z.m; }
     if (u > 0 && p.precio > 0 && u < p.precio - 0.5) v = v * u / p.precio;
-    return v >= 1 ? fmt(Math.round(v)) + ' el ' + m : '';
+    v = v / 10;   // en perfumería: cada 100 g o 100 ml, más fácil de leer en productos chicos
+    return v >= 1 ? fmt(Math.round(v)) + ' cada 100 ' + (m === 'kilo' ? 'g' : 'ml') : '';
   }
   async function runList(l, box){
     box._cmpAviso = null;   // comparación nueva: sin el aviso de "comparación de hace…"
