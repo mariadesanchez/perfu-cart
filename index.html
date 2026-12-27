@@ -599,7 +599,7 @@
   .opt .grp .ln.lc{grid-template-columns:92px 1fr;grid-template-areas:"img n" "img p" "img r" "img s" "img o" "img m" "c c";align-items:start;gap:6px 14px;background:var(--card);border:2px solid color-mix(in srgb, var(--grape) 16%, var(--line));border-bottom-width:5px;border-radius:18px;padding:12px;margin:10px 0}
   .opt .grp .ln.lc .mini-step{justify-self:start}
   .opt .grp .ln.lc .mini-step{flex-wrap:wrap;row-gap:8px}
-  .opt .grp .ln.lc .mini-step .ln-tienda{margin-left:12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb, var(--tc) 13%, #fff);color:var(--tc);font-weight:800;font-size:15.5px;line-height:1.2;white-space:nowrap;pointer-events:none}
+  .opt .grp .ln.lc .mini-step .ln-tienda{margin-left:12px;padding:6px 12px;border-radius:12px;background:#E7F5DC;color:#3D7A17;font-weight:800;font-size:15.5px;line-height:1.2;white-space:nowrap;pointer-events:none}
   .opt .grp .ln.lc .pthumb{width:92px;height:92px;border-radius:14px;align-self:start}
   .opt .grp .ln.lc .lnn{font-size:15.5px;line-height:1.3;white-space:normal;overflow:visible}
   .opt .grp .ln.lc .lnn a{white-space:normal}
@@ -3048,7 +3048,7 @@
           ln.querySelector('.lnn').textContent = (!(k in SUPERS) && x.it.name) || x.p.nombre;
           if (x.p.link) { const lnn = ln.querySelector('.lnn'), a = document.createElement('a'); a.className = 'it-link'; a.href = x.p.link; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Ver en ' + nomT(k); a.textContent = lnn.textContent; lnn.textContent = ''; lnn.appendChild(a); }
           ln.querySelector('.lnp').textContent = fmt(x.u * x.it.qty);
-          if (multi) { const tn = document.createElement('span'); tn.className = 'ln-tienda'; tn.textContent = 'Más conveniente en ' + nomT(k); ln.querySelector('.mini-step').appendChild(tn); }   // al lado de la cantidad: al bajar se sigue viendo en qué tienda estás
+          if (multi) { const tn = document.createElement('span'); tn.className = 'ln-tienda'; tn.textContent = '🔥 Más conveniente en ' + nomT(k); ln.querySelector('.mini-step').appendChild(tn); }   // al lado de la cantidad: al bajar se sigue viendo en qué tienda estás
           { const pm = precioPorMedida(x.p, x.u) || precioPorMedida(Object.assign({}, x.p, { nombre: x.it.name, precio_por_medida: null }), x.u); if (pm) { const sm = document.createElement('small'); sm.className = 'lnm'; sm.textContent = pm; ln.querySelector('.lnn').appendChild(sm); } }
           ln.querySelectorAll('.mini-step button').forEach(bt => bt.addEventListener('click', () => {
             const nq = Math.max(1, Math.round((x.it.qty + Number(bt.dataset.d)) * 1000) / 1000);
